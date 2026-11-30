@@ -1,2 +1,2 @@
-add_library(mdfeed_book INTERFACE)
-target_link_libraries(mdfeed_book INTERFACE mdfeed_interfaces)
+add_library(mdfeed_book reference_book.cpp)
+target_link_libraries(mdfeed_book PUBLIC mdfeed_interfaces)
