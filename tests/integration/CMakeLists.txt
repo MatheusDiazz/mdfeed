@@ -1,3 +1,3 @@
-add_executable(integration_test smoke_test.cpp)
-target_link_libraries(integration_test PRIVATE mdfeed_interfaces GTest::gtest_main)
-add_test(NAME integration COMMAND integration_test)
+add_executable(generator_book_test generator_book_test.cpp)
+target_link_libraries(generator_book_test PRIVATE mdfeed_protocol mdfeed_book GTest::gtest_main)
+add_test(NAME generator_book COMMAND generator_book_test)
