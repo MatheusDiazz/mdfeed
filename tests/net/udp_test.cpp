@@ -1,4 +1,7 @@
+#include <arpa/inet.h>
 #include <gtest/gtest.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -24,6 +27,29 @@ TEST(Udp, SendsTwoDatagramsOverLoopback) {
   ASSERT_EQ(received.packets.size(), 2U);
   EXPECT_TRUE(std::ranges::equal(received.packets[0], first));
   EXPECT_TRUE(std::ranges::equal(received.packets[1], second));
+}
+
+TEST(Udp, OversizedDatagramRemainsDistinguishableFromShortHeaders) {
+  UdpReceiver receiver;
+  ASSERT_EQ(receiver.open("127.0.0.1", 0, 262144, 500), 0);
+
+  // Bypass the sender wrapper, which rejects oversize datagrams before sending.
+  const int fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+  ASSERT_GE(fd, 0);
+  sockaddr_in endpoint{};
+  endpoint.sin_family = AF_INET;
+  endpoint.sin_port = htons(receiver.local_port());
+  endpoint.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  const std::array<std::byte, max_packet_size + 100> oversized{};
+  const auto sent = ::sendto(fd, oversized.data(), oversized.size(), 0,
+                             reinterpret_cast<const sockaddr*>(&endpoint), sizeof(endpoint));
+  ::close(fd);
+  ASSERT_EQ(sent, static_cast<ssize_t>(oversized.size()));
+
+  const auto received = receiver.receive();
+  ASSERT_EQ(received.error, 0);
+  ASSERT_EQ(received.packets.size(), 1U);
+  EXPECT_EQ(received.packets.front().size(), max_packet_size + 1);
 }
 
 TEST(Udp, ReportsInvalidSettingsAndReceiveTimeout) {

@@ -78,7 +78,8 @@ int UdpSender::send(std::span<const std::byte> packet) noexcept {
 
 struct UdpReceiver::State {
   static constexpr std::size_t batch_size = 32;
-  std::array<std::array<std::byte, max_packet_size>, batch_size> buffers;
+  // One extra byte lets the decoder distinguish oversized datagrams from short headers.
+  std::array<std::array<std::byte, max_packet_size + 1>, batch_size> buffers;
   std::array<iovec, batch_size> iov{};
   std::array<mmsghdr, batch_size> messages{};
   std::array<std::span<const std::byte>, batch_size> views{};
@@ -147,12 +148,7 @@ ReceiveResult UdpReceiver::receive() noexcept {
   }
   for (int i = 0; i < count; ++i) {
     const auto& msg = state_->messages[i];
-    // Present an oversized datagram as malformed without ever exposing its truncated prefix.
-    if ((msg.msg_hdr.msg_flags & MSG_TRUNC) != 0) {
-      state_->views[i] = {};
-    } else {
-      state_->views[i] = {state_->buffers[i].data(), msg.msg_len};
-    }
+    state_->views[i] = {state_->buffers[i].data(), msg.msg_len};
   }
   return {std::span(state_->views).first(static_cast<std::size_t>(count)), 0};
 }
