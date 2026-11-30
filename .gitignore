@@ -1,0 +1,10 @@
+build/
+out/
+cmake-build-*/
+*.bin
+data/
+.vscode/
+.idea/
+.worktrees/
+private-notes/
+AGENTS.md

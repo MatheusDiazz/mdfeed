@@ -1,0 +1,2 @@
+add_library(mdfeed_protocol INTERFACE)
+target_link_libraries(mdfeed_protocol INTERFACE mdfeed_interfaces)
