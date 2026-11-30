@@ -31,7 +31,8 @@ class UdpReceiver {
   ~UdpReceiver();
   UdpReceiver(const UdpReceiver&) = delete;
   UdpReceiver& operator=(const UdpReceiver&) = delete;
-  int open(std::string_view address, std::uint16_t port, int buffer_bytes);
+  // Port zero binds an ephemeral port. Timeout zero waits indefinitely.
+  int open(std::string_view address, std::uint16_t port, int buffer_bytes, int timeout_ms = 0);
   std::uint16_t local_port() const noexcept;
   // Packet views are valid until the next receive. Errors use errno values.
   ReceiveResult receive() noexcept;
