@@ -1,0 +1,31 @@
+set(feed "${CMAKE_CURRENT_BINARY_DIR}/pipeline-feed.bin")
+set(summary "${CMAKE_CURRENT_BINARY_DIR}/pipeline-counts.json")
+execute_process(
+  COMMAND "${GEN}" --output "${feed}" --summary "${summary}" --symbols 8 --messages 10000 --seed 123
+  COMMAND_ERROR_IS_FATAL ANY)
+execute_process(
+  COMMAND "${HANDLER}" --file "${feed}"
+  OUTPUT_VARIABLE handler
+  COMMAND_ERROR_IS_FATAL ANY)
+file(READ "${summary}" generator)
+foreach(type S R A E X D U)
+  string(JSON generated GET "${generator}" "${type}")
+  string(JSON handled GET "${handler}" messages "${type}")
+  if(NOT generated STREQUAL handled)
+    message(FATAL_ERROR "Message ${type}: generator=${generated}, handler=${handled}")
+  endif()
+endforeach()
+string(JSON size LENGTH "${handler}" rejections)
+math(EXPR last "${size} - 1")
+foreach(index RANGE "${last}")
+  string(JSON key MEMBER "${handler}" rejections "${index}")
+  string(JSON count GET "${handler}" rejections "${key}")
+  if(NOT count EQUAL 0)
+    message(FATAL_ERROR "Unexpected rejections: ${key}=${count}")
+  endif()
+endforeach()
+string(JSON levels LENGTH "${handler}" top)
+if(NOT levels EQUAL 5)
+  message(FATAL_ERROR "Expected five busiest symbols, got ${levels}")
+endif()
+file(REMOVE "${feed}" "${summary}")
