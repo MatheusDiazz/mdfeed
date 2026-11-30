@@ -17,6 +17,38 @@ the book consumes those messages. This keeps sockets out of the book and permits
 file and UDP input to share decoding and book application. Packet storage is bounded
 by the maximum datagram size. Canonical snapshots retain queue order for comparisons.
 
+## Codec and synthetic feed
+
+The codec uses explicit big-endian operations and spans. It verifies lengths
+before reading fields and uses fixed packet storage for decoded messages.
+The feed reader and writer add record boundaries to the UDP payload bytes so
+the replayer can send each record directly.
+
+The generator uses a seeded random engine, per-symbol live-order vectors, and
+ordered price indexes. Random walk updates move the reference price. New orders
+usually use the current best price on that side with a small offset. Selecting
+existing IDs from the live vector prevents references to filled or deleted
+orders. The reference book is separate from generation so the integration test
+can detect inconsistencies between the two implementations.
+
+## Reference order book
+
+Each side uses an ordered map of price levels. Each level keeps a FIFO list,
+and a hash index maps live order IDs to price-level and queue positions. This
+makes specific cancellations and fills independent of queue length. Aggregated
+level queries walk their queues, which keeps the mutation logic simple. A
+replacement moves the order to the back of its new level, even at the same price.
+A snapshot visits levels in best-to-worst order and retains queue membership.
+
+The reference book reserves hash buckets at startup and draws list, map, and
+hash nodes from a shared recyclable pool. The handler's defaults reserve
+256 symbol slots, up to 4,096 orders in a single symbol, and up to 65,536
+live orders overall. Exhausting a configured limit produces a counted
+capacity rejection. The reference implementation assumes libstdc++ node
+sizes fit the pool's blocks on the supported Linux platform. Preallocation
+bounds memory and avoids system allocation during updates at the cost of
+reserving space for inactive books.
+
 ## UDP transport and sequence policy
 
 The receiver allocates packet buffers at startup and returns views into them,
