@@ -1,1 +1,2 @@
-add_custom_target(mdgen)
+add_executable(mdgen main.cpp)
+target_link_libraries(mdgen PRIVATE mdfeed_protocol)
