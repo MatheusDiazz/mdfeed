@@ -1,2 +1,3 @@
-add_library(mdfeed_net INTERFACE)
-target_link_libraries(mdfeed_net INTERFACE mdfeed_interfaces)
+add_library(mdfeed_net sequence_tracker.cpp udp.cpp)
+target_compile_definitions(mdfeed_net PRIVATE _GNU_SOURCE)
+target_link_libraries(mdfeed_net PUBLIC mdfeed_interfaces)
