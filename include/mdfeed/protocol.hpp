@@ -33,7 +33,10 @@ struct DecodedPacket {
   std::array<Message, max_packet_messages> messages{};
 };
 
-// Output is usable only on success. Encoding returns zero if the input cannot fit.
+// Validates the packet size and reads the fixed header without inspecting messages.
+DecodeError decode_header(std::span<const std::byte> bytes, PacketHeader& header) noexcept;
+// Output is usable only on success. Encoding returns zero if input cannot fit,
+// the message count differs from the header, or a side or event code is invalid.
 DecodeError decode_packet(std::span<const std::byte> bytes, DecodedPacket& packet) noexcept;
 std::size_t encode_packet(const PacketHeader& header, std::span<const Message> messages,
                           std::span<std::byte> output) noexcept;
