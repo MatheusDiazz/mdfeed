@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "byte_order.hpp"
+#include "message_size.hpp"
 
 namespace mdfeed {
 
@@ -157,6 +158,15 @@ DecodeError decode_packet(std::span<const std::byte> bytes, DecodedPacket& packe
     bytes = bytes.subspan(length);
   }
   return bytes.empty() ? DecodeError::none : DecodeError::trailing_bytes;
+}
+
+std::size_t framed_message_size(const Message& message) noexcept {
+  return std::visit(
+      [](const auto& fields) -> std::size_t {
+        using Wire = WireMessage<std::remove_cvref_t<decltype(fields)>>;
+        return sizeof(Wire::size) + Wire::size;
+      },
+      message);
 }
 
 std::size_t encode_packet(const PacketHeader& header, std::span<const Message> messages,
