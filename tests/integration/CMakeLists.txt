@@ -6,3 +6,11 @@ add_test(NAME file_pipeline COMMAND ${CMAKE_COMMAND}
   -DGEN=$<TARGET_FILE:mdgen>
   -DHANDLER=$<TARGET_FILE:mdhandler>
   -P ${CMAKE_CURRENT_SOURCE_DIR}/file_pipeline.cmake)
+
+add_test(NAME udp_pipeline COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/udp_pipeline.sh
+  $<TARGET_FILE:mdgen>
+  $<TARGET_FILE:mdreplay>
+  $<TARGET_FILE:mdhandler>
+  ${CMAKE_COMMAND}
+  ${CMAKE_CURRENT_SOURCE_DIR}/udp_pipeline.cmake)
+set_tests_properties(udp_pipeline PROPERTIES TIMEOUT 30)

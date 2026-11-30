@@ -51,3 +51,27 @@ and at EOF. A heartbeat during a pause never advertises a sequence past a held
 packet. The last heartbeat advertises the next sequence after the final input
 packet. The drop log stores sorted and coalesced ranges, one `start length` pair
 per line.
+
+## File and UDP handler
+
+The file reader distinguishes a malformed record from a malformed packet. An
+invalid record ends input because the reader cannot safely find the next
+boundary. A malformed packet inside a complete record is counted and skipped.
+Both handler modes count decoded messages before applying them and separately
+count the book's rejection reasons. The report ranks symbols by successful order
+updates and breaks ties by locate. Snapshots sort symbols by locate and preserve
+price and queue order within each book.
+
+The UDP handler uses one MiniITCH session per invocation. It sequences the
+datagram using its bounded header, then decodes the packet body. A malformed body
+is a decode rejection and its announced sequence range was already observed.
+Duplicates and partial overlaps never reach the book. Accepted late packets
+fill missing intervals and reach the book in arrival order. Reordering can
+therefore produce book rejections or different state even after a gap closes.
+This handler has no retransmission or state rebuild.
+
+Replay sends a trailing heartbeat after its closing event. The handler recognizes
+session completion after both are observed. A receive idle timeout bounds the wait
+for an inactive sender. A complete end event is sufficient for a successful
+timeout exit if the trailing heartbeat was lost. With no closing event, timeout
+prints the partial report and returns a failure status.
